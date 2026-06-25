@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote_plus
 
 from dotenv import load_dotenv
 from pydantic import Field, SecretStr
@@ -34,10 +35,11 @@ class Settings(BaseSettings):
 
     flask_secret_key: SecretStr = Field(default=SecretStr("change-me"), alias="FLASK_SECRET_KEY")
 
-    database_url: str = Field(
-        default="mysql+pymysql://commercemind:commercemind@localhost:3306/commercemind",
-        alias="DATABASE_URL",
-    )
+    db_host: str = Field(default="localhost", alias="DB_HOST")
+    db_port: int = Field(default=3306, alias="DB_PORT")
+    db_user: str = Field(default="root", alias="DB_USER")
+    db_password: SecretStr = Field(default=SecretStr(""), alias="DB_PASSWORD")
+    db_name: str = Field(default="commercemind", alias="DB_NAME")
 
     gemini_api_key: SecretStr = Field(default=SecretStr(""), alias="GEMINI_API_KEY")
     gemini_model: str = Field(default="gemini-1.5-flash", alias="GEMINI_MODEL")
@@ -69,6 +71,11 @@ class Settings(BaseSettings):
         default=12,
         alias="MAX_RECOMMENDATIONS_PER_SECTION",
     )
+
+    @property
+    def database_url(self) -> str:
+        password = quote_plus(self.db_password.get_secret_value())
+        return f"mysql+pymysql://{self.db_user}:{password}@{self.db_host}:{self.db_port}/{self.db_name}"
 
     @property
     def is_production(self) -> bool:
