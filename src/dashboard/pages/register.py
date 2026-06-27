@@ -3,7 +3,6 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 SRC_ROOT = PROJECT_ROOT / "src"
 if str(PROJECT_ROOT) not in sys.path:
@@ -16,7 +15,6 @@ import streamlit as st
 from database.database import SessionLocal
 from services.auth_service import DependencyError, AuthService, ValidationError
 from utils.auth_middleware import AUTH_SESSION_KEY, AUTH_USER_KEY, is_session_active
-
 
 FLASH_KEY = "commercemind_auth_flash"
 
@@ -35,8 +33,12 @@ def main() -> None:
     outer_left, outer_center, outer_right = st.columns([1, 1.15, 1])
     with outer_center:
         st.markdown('<div class="auth-card">', unsafe_allow_html=True)
-        st.markdown('<div class="brand-pill">CommerceMind AI</div>', unsafe_allow_html=True)
-        st.markdown("<h1 class='auth-title'>Create your account</h1>", unsafe_allow_html=True)
+        st.markdown(
+            '<div class="brand-pill">CommerceMind AI</div>', unsafe_allow_html=True
+        )
+        st.markdown(
+            "<h1 class='auth-title'>Create your account</h1>", unsafe_allow_html=True
+        )
         st.markdown(
             "<p class='auth-subtitle'>Start building recommendation-driven customer journeys with a secure CommerceMind AI workspace.</p>",
             unsafe_allow_html=True,
@@ -54,7 +56,11 @@ def main() -> None:
 
 
 def render_signed_in_state(user_payload: dict[str, object]) -> None:
-    display_name = user_payload.get("full_name") or user_payload.get("email") or "CommerceMind AI user"
+    display_name = (
+        user_payload.get("full_name")
+        or user_payload.get("email")
+        or "CommerceMind AI user"
+    )
 
     st.info(f"Your account is already active for {display_name}.")
     st.markdown(
@@ -90,28 +96,63 @@ def render_register_form() -> None:
 
     with st.form("register_form", clear_on_submit=False):
         full_name = st.text_input("Full Name", placeholder="Alex Morgan")
+
         email = st.text_input("Email", placeholder="you@company.com")
+
+        phone = st.text_input("Phone Number", placeholder="+91 9876543210")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            age_group = st.selectbox(
+                "Age Group", ["18-24", "25-34", "35-44", "45-54", "55+"]
+            )
+
+        with col2:
+            gender = st.selectbox(
+                "Gender", ["Male", "Female", "Non-binary", "Prefer not to say"]
+            )
+
+        col3, col4 = st.columns(2)
+
+        with col3:
+            city = st.text_input("City", placeholder="Lucknow")
+
+        with col4:
+            country = st.text_input("Country", placeholder="India")
+
         password = st.text_input(
             "Password",
             type="default" if show_password else "password",
             placeholder="Create a secure password",
         )
+
         confirm_password = st.text_input(
             "Confirm Password",
             type="default" if show_password else "password",
             placeholder="Re-enter your password",
         )
+
         remember_me = st.checkbox("Keep me signed in", value=True)
-        submitted = st.form_submit_button("Create Account", use_container_width=True)
+
+        submitted = st.form_submit_button(
+            "Create Account",
+            use_container_width=True,
+        )
 
     if submitted:
         try:
             with SessionLocal() as db:
                 result = AuthService(db).register_user(
+                    full_name=full_name,
                     email=email,
+                    phone=phone,
+                    age_group=age_group,
+                    gender_optional=gender,
+                    city=city,
+                    country=country,
                     password=password,
                     confirm_password=confirm_password,
-                    full_name=full_name,
                     remember_me=remember_me,
                 )
             st.session_state[AUTH_SESSION_KEY] = result.session
@@ -121,13 +162,19 @@ def render_register_form() -> None:
         except (ValidationError, DependencyError) as exc:
             errors = exc.messages
         except Exception:
-            errors = ["Something went wrong while creating your account. Please try again."]
+            errors = [
+                "Something went wrong while creating your account. Please try again."
+            ]
 
     for message in errors:
         st.error(message)
 
     st.markdown(
         "<p class='password-hint'>Use at least 8 characters with uppercase, lowercase, a number, and a special character.</p>",
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        "<p class='password-hint'>Shopping preferences will be automatically learned from your browsing, wishlist, cart activity and purchases.</p>",
         unsafe_allow_html=True,
     )
     st.markdown("<div class='divider'></div>", unsafe_allow_html=True)
@@ -145,7 +192,9 @@ def render_login_navigation() -> None:
         st.caption("Open the Login page from the dashboard navigation to sign in.")
 
 
-def get_authenticated_state() -> tuple[dict[str, object] | None, dict[str, object] | None]:
+def get_authenticated_state() -> (
+    tuple[dict[str, object] | None, dict[str, object] | None]
+):
     session_payload = st.session_state.get(AUTH_SESSION_KEY)
     user_payload = st.session_state.get(AUTH_USER_KEY)
 
@@ -259,5 +308,6 @@ def apply_page_style() -> None:
         """,
         unsafe_allow_html=True,
     )
+
 
 main()

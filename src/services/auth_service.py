@@ -61,6 +61,11 @@ class AuthService:
         password: str,
         confirm_password: str | None = None,
         full_name: str | None = None,
+        phone: str | None = None,
+        age_group: str | None = None,
+        gender_optional: str | None = None,
+        city: str | None = None,
+        country: str | None = None,
         remember_me: bool = False,
     ) -> AuthResult:
         normalized_email = self.normalize_email(email)
@@ -68,6 +73,9 @@ class AuthService:
             email=normalized_email,
             password=password,
             confirm_password=confirm_password,
+            phone=phone,
+            city=city,
+            country=country,
         )
 
         if self.get_user_by_email(normalized_email):
@@ -80,6 +88,13 @@ class AuthService:
             email=normalized_email,
             full_name=self.normalize_full_name(full_name),
             password_hash=self.hash_password(password),
+            phone=(phone or "").strip() or None,
+            age_group=(age_group or "").strip() or None,
+            gender_optional=(gender_optional or "").strip() or None,
+            city=(city or "").strip() or None,
+            country=(country or "").strip() or None,
+            preferred_categories=None,
+            price_sensitivity=None,
             is_active=True,
         )
         self.db.add(user)
@@ -148,11 +163,16 @@ class AuthService:
             "user_id": user.id,
             "email": user.email,
             "full_name": user.full_name,
+            "phone": user.phone,
+            "age_group": user.age_group,
+            "gender": user.gender_optional,
             "city": user.city,
             "country": user.country,
             "preferred_categories": user.preferred_categories,
+            "price_sensitivity": user.price_sensitivity,
             "is_active": user.is_active,
             "created_at": user.created_at.isoformat() if user.created_at else None,
+
         }
 
     def create_session_payload(self, user: User, *, remember_me: bool = False) -> dict[str, Any]:
@@ -171,6 +191,9 @@ class AuthService:
         email: str,
         password: str,
         confirm_password: str | None,
+        phone: str |None,
+        city: str | None,
+        country: str | None,
     ) -> None:
         errors: list[str] = []
 
@@ -187,6 +210,15 @@ class AuthService:
         if confirm_password is not None and password != confirm_password:
             errors.append("Passwords do not match.")
 
+        if not phone or len(phone.strip()) < 10:
+            errors.append("Enter a valid phone number.")
+
+        if not city or not city.strip():
+            errors.append("City is required.")
+
+        if not country or not country.strip():
+            errors.append("Country is required.")
+ 
         if errors:
             raise ValidationError("Registration validation failed.", errors)
 
