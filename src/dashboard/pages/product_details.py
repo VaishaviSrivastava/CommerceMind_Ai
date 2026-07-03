@@ -2,7 +2,8 @@ import streamlit as st
 import requests
 import pandas as pd
 
-API_URL = "http://127.0.0.1:5000/products"
+
+API_URL = "http://127.0.0.1:8000/products"
 
 st.set_page_config(
     page_title="Product Details",
@@ -25,14 +26,42 @@ if response.status_code != 200:
 
 product = response.json()
 
+
+# Log view
+from utils.auth_middleware import AUTH_SESSION_KEY, is_session_active
+
+session = st.session_state.get(AUTH_SESSION_KEY)
+
+if not is_session_active(session):
+    st.warning("Please login first.")
+    st.stop()
+
+user_id = session["user_id"]
+
+# Log view
+view_response = requests.post(
+    "http://127.0.0.1:8000/products/view",
+    json={
+        "user_id": user_id,
+        "product_id": product_id,
+        "session_id": "streamlit",
+        "source": "Product Details",
+    },
+)
+
+
+
 left, right = st.columns([1, 2])
 
 with left:
 
-    st.image(
-        product["image_url"],
-        use_container_width=True,
-    )
+    images = product.get("image_urls", [])
+
+    if images:
+        for img in images:
+            st.image(img, use_container_width=True)
+    else:
+        st.image("assets/no_image.png")
 
 with right:
 
@@ -43,10 +72,14 @@ with right:
 
     st.write(f"**Category:** {product['category']}")
     st.write(f"**Subcategory:** {product['sub_category']}")
+    st.write(
+    " > ".join(product["category_path"])
+)
 
 
-
-    st.write(f"⭐ {product['rating']}")
+    st.write(
+    f"⭐ {product['rating']} ({product['review_count']} Reviews)"
+)
     
 
     st.markdown(f"# ₹{float(product['price']):,.2f}")
@@ -109,10 +142,13 @@ if response.status_code == 200:
 
             with st.container(border=True):
 
-                st.image(
-                    item["image_url"],
-                    use_container_width=True,
-                )
+                images = item.get("image_urls", [])
+
+                if images:
+                    st.image(
+                        images[0],
+                        use_container_width=True,
+                    )
 
                 st.write(item["product_name"])
 

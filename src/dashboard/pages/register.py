@@ -158,7 +158,7 @@ def render_register_form() -> None:
             st.session_state[AUTH_SESSION_KEY] = result.session
             st.session_state[AUTH_USER_KEY] = result.user
             st.session_state[FLASH_KEY] = result.message
-            st.rerun()
+            st.switch_page("pages/products.py")
         except (ValidationError, DependencyError) as exc:
             errors = exc.messages
         except Exception:

@@ -48,8 +48,13 @@ def assign_images():
 
         if image:
 
-            product.image_url = image
+            product.image_urls = [image]
             updated += 1
+
+    db.commit()
+    db.close()
+
+    print(f"Updated {updated} products.")
 
     db.commit()
 

@@ -48,6 +48,7 @@ class User(TimestampMixin, Base):
     preferred_categories: Mapped[list[str] | None] = mapped_column(JSON)
     price_sensitivity: Mapped[str | None] = mapped_column(String(50))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    
 
     orders: Mapped[list["Order"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     product_views: Mapped[list["ProductView"]] = relationship(back_populates="user", cascade="all, delete-orphan")
@@ -74,14 +75,41 @@ class Product(TimestampMixin, Base):
 
     id: Mapped[int] = mapped_column("product_id", Integer, primary_key=True, autoincrement=True)
     sku: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
-    name: Mapped[str] = mapped_column("product_name", String(255), nullable=False)
+    name: Mapped[str] = mapped_column(
+    "product_name",
+    Text,
+    nullable=False
+   )
     description: Mapped[str | None] = mapped_column("product_description", Text)
-    category: Mapped[str] = mapped_column(String(120), nullable=False)
-    sub_category: Mapped[str | None] = mapped_column(String(120))
+    category: Mapped[str] = mapped_column(
+    String(120),
+    nullable=False,
+    )
+
+    sub_category: Mapped[str] = mapped_column(
+        String(500),
+        nullable=False,
+    )
+
+    category_path: Mapped[list] = mapped_column(
+        JSON,
+        nullable=False,
+    )
+    review_count: Mapped[int] = mapped_column(
+    Integer,
+    nullable=False,
+    default=0,
+   )
+    product_url: Mapped[str | None] = mapped_column(
+    Text
+    )
     brand: Mapped[str | None] = mapped_column(String(120))
     price: Mapped[Numeric] = mapped_column(Numeric(10, 2), nullable=False)
-    rating: Mapped[Numeric | None] = mapped_column(Numeric(3, 2))
-    image_url: Mapped[str | None] = mapped_column(String(500))
+    rating: Mapped[Numeric | None] = mapped_column(Numeric(2,1))
+    image_urls: Mapped[list] = mapped_column(
+    JSON,
+    nullable=False
+)
     stock_quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     attributes: Mapped[dict | None] = mapped_column(JSON)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

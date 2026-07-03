@@ -30,6 +30,8 @@ def main() -> None:
 
     flash_message = st.session_state.pop(FLASH_KEY, None)
     session_payload, user_payload = get_authenticated_state()
+    if session_payload and user_payload:
+        st.switch_page("pages/products.py")
 
     left, center, right = st.columns([1, 1.25, 1])
     with center:

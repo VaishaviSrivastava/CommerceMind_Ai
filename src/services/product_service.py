@@ -11,10 +11,17 @@ class ProductService:
     def __init__(self, db: Session):
         self.db = db
 
-    def get_all_products(self):
+    def get_all_products(
+    self,
+    page: int = 1,
+    page_size: int = 20
+    ):
+
         return (
             self.db.query(Product)
             .filter(Product.is_active == True)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
             .all()
         )
 
@@ -46,6 +53,7 @@ class ProductService:
                 or_(
                     Product.name.ilike(f"%{keyword}%"),
                     Product.description.ilike(f"%{keyword}%"),
+                    Product.brand.ilike(f"%{keyword}%")
                 )
             )
 
@@ -91,7 +99,11 @@ class ProductService:
 
         return [r[0] for r in rows if r[0]]
     
-    def get_related_products(self, product_id: int, limit: int = 4):
+    def get_related_products(
+    self,
+    product_id,
+    limit=4
+):
 
         current = self.get_product(product_id)
 
@@ -102,9 +114,60 @@ class ProductService:
             self.db.query(Product)
             .filter(
                 Product.category == current.category,
+                Product.sub_category == current.sub_category,
                 Product.id != product_id,
                 Product.is_active == True
             )
+            .order_by(desc(Product.rating))
             .limit(limit)
             .all()
         )
+    def get_product_count(self):
+
+        return (
+            self.db.query(Product)
+            .filter(Product.is_active == True)
+            .count()
+        )
+    
+    def get_new_arrivals(
+    self,
+    limit=20
+):
+
+        return (
+            self.db.query(Product)
+            .filter(Product.is_active == True)
+            .order_by(desc(Product.created_at))
+            .limit(limit)
+            .all()
+        )
+    
+    def get_top_rated(
+    self,
+    limit=20
+):
+
+        return (
+            self.db.query(Product)
+            .filter(Product.is_active == True)
+            .order_by(desc(Product.rating))
+            .limit(limit)
+            .all()
+        )
+    
+    def get_products_by_price(
+    self,
+    minimum,
+    maximum
+):
+
+        return (
+            self.db.query(Product)
+            .filter(
+                Product.price >= minimum,
+                Product.price <= maximum,
+                Product.is_active == True
+            )
+            .all()
+    )

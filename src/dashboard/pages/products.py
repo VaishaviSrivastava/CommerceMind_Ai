@@ -1,8 +1,16 @@
 import streamlit as st
 import requests
 import pandas as pd
+from utils.auth_middleware import (
+    AUTH_SESSION_KEY,
+    is_session_active,
+)
 
-API_URL = "http://127.0.0.1:5000/products/"
+session = st.session_state.get(AUTH_SESSION_KEY)
+
+if not is_session_active(session):
+    st.switch_page("app.py")
+API_URL = "http://127.0.0.1:8000/products/"
 
 
 st.set_page_config(
@@ -131,6 +139,23 @@ elif sort_option == "Highest Rated":
         key=lambda x: x["rating"],
         reverse=True,
     )
+page_size = 20
+
+total_products = len(filtered_products)
+
+total_pages = (total_products + page_size - 1) // page_size
+
+page = st.number_input(
+    "Page",
+    min_value=1,
+    max_value=max(1, total_pages),
+    value=1,
+)
+
+start = (page - 1) * page_size
+end = start + page_size
+
+filtered_products = filtered_products[start:end]
 
 st.success(
     f"Showing {len(filtered_products)} products"
@@ -138,7 +163,9 @@ st.success(
 
 st.markdown("---")
 
-cols = st.columns(4)
+cards_per_row = 4
+
+cols = st.columns(cards_per_row)
 
 for i, product in enumerate(filtered_products):
 
@@ -146,16 +173,34 @@ for i, product in enumerate(filtered_products):
 
         with st.container(border=True):
 
-            st.image(
-                product["image_url"],
-                use_container_width=True,
-            )
+            image = None
 
-            st.markdown(f"### {product['product_name']}")
+            if product["image_urls"]:
+                image = product["image_urls"][0]
+
+            if image:
+                st.image(
+                    image,
+                    use_container_width=True,
+                )
+            else:
+                st.image(
+                    "assets/no_image.png",
+                    use_container_width=True,
+                )
+
+            name = product["product_name"]
+
+            if len(name) > 55:
+                name = name[:55] + "..."
+
+            st.markdown(f"### {name}")
 
             st.caption(product["brand"])
 
-            st.write(f"⭐ {product['rating']}")
+            st.write(
+            f"⭐ {product['rating']} ({product['review_count']} reviews)"
+            )
 
             st.markdown(
                 f"## ₹{float(product['price']):,.2f}"
