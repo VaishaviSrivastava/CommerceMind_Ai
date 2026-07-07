@@ -114,6 +114,9 @@ def apply_page_style() -> None:
         [data-testid="stHeader"] {
             background: rgba(0, 0, 0, 0);
         }
+        [data-testid="stSidebar"] {
+            display: none;
+        }
         .block-container {
             padding-top: 2.25rem;
             padding-bottom: 2rem;

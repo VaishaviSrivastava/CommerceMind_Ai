@@ -4,6 +4,7 @@ from flask import Flask, jsonify
 
 from api import register_blueprints
 from config import get_settings
+from database.schema_sync import sync_database_schema
 from utils.auth_middleware import init_auth
 
 
@@ -15,6 +16,7 @@ def create_app() -> Flask:
     app.config["ENV"] = settings.app_env
     app.config["DEBUG"] = settings.app_debug
 
+    sync_database_schema()
     init_auth(app)
     register_blueprints(app)
 

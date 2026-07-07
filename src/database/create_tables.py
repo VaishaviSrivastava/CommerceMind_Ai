@@ -11,10 +11,12 @@ if str(SRC_ROOT) not in sys.path:
 
 from database.database import Base, engine
 from database import models  # noqa: F401
+from database.schema_sync import sync_database_schema
 
 
 def create_tables() -> None:
     Base.metadata.create_all(bind=engine)
+    sync_database_schema(engine)
 
 
 if __name__ == "__main__":
