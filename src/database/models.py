@@ -35,7 +35,10 @@ class TimestampMixin:
 
 class User(TimestampMixin, Base):
     __tablename__ = "users"
-
+    active_cart_id: Mapped[str | None] = mapped_column(
+    String(128),
+    nullable=True,
+)
     id: Mapped[int] = mapped_column("user_id", Integer, primary_key=True, autoincrement=True)
     email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     full_name: Mapped[str | None] = mapped_column(String(255))

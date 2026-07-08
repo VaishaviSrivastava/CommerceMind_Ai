@@ -98,6 +98,14 @@ class AuthService:
             is_active=True,
         )
         self.db.add(user)
+        from uuid import uuid4
+
+        user.active_cart_id = (
+            f"streamlit-cart-{user.id}-{uuid4().hex[:12]}"
+        )
+
+        self.db.commit()
+        self.db.refresh(user)
 
         try:
             self.db.commit()
@@ -172,7 +180,7 @@ class AuthService:
             "price_sensitivity": user.price_sensitivity,
             "is_active": user.is_active,
             "created_at": user.created_at.isoformat() if user.created_at else None,
-
+            "active_cart_id": user.active_cart_id,
         }
 
     def create_session_payload(self, user: User, *, remember_me: bool = False) -> dict[str, Any]:

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from database.models import CartEvent, Order, OrderItem, Product, User
 from services.shopping_service import ShoppingActionError, ShoppingService
-
+from uuid import uuid4
 
 class OrderService:
     def __init__(self, db: Session) -> None:
@@ -72,7 +72,12 @@ class OrderService:
                     status_code=404,
                 )
             line_items.append(self._build_line_item(product=product, quantity=quantity))
+        user = self._require_user(user_id)
 
+        user = self._require_user(user_id)
+
+        if user.active_cart_id:
+            cart_id = user.active_cart_id
         return self._create_order(
             user_id=user_id,
             currency=currency,
@@ -289,6 +294,17 @@ class OrderService:
                 )
 
         self.db.commit()
+       
+        
+
+        # Create a new active cart for future shopping
+        user = self.db.get(User, user_id)
+
+        if user:
+            user.active_cart_id = (
+                f"streamlit-cart-{user_id}-{uuid4().hex[:12]}"
+            )
+            self.db.commit()
 
         created_order = (
             self.db.query(Order)

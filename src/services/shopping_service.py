@@ -74,7 +74,15 @@ class ShoppingService:
         if quantity <= 0:
             raise ShoppingActionError("Quantity must be greater than zero.")
 
-        self._require_user(user_id)
+        user=self._require_user(user_id)
+        # Use user's active cart if available
+        if user.active_cart_id:
+            cart_id = user.active_cart_id
+
+        # First product for this user
+        elif cart_id:
+            user.active_cart_id = cart_id
+            self.db.commit()
         product = self._require_product(product_id)
 
         if product.stock_quantity <= 0:
@@ -125,7 +133,7 @@ class ShoppingService:
             }
             for wishlist_item, product in wishlist_items
         ]
-
+    
     def get_cart_items(
         self,
         *,
@@ -133,7 +141,13 @@ class ShoppingService:
         cart_id: str | None = None,
         session_id: str | None = None,
     ) -> dict[str, object]:
-        self._require_user(user_id)
+        user = self._require_user(user_id)
+
+        if user.active_cart_id:
+            cart_id = user.active_cart_id
+        else:
+            user.active_cart_id = cart_id
+            self.db.commit()
 
         normalized_cart_id = self._normalize_context_value(cart_id)
         normalized_session_id = self._normalize_context_value(session_id)
@@ -196,7 +210,7 @@ class ShoppingService:
             Decimal(str(item["price"])) * int(item["quantity"])
             for item in cart_items
         )
-
+        print("Final cart:", cart_state)
         return {
             "items": cart_items,
             "summary": {
@@ -238,7 +252,10 @@ class ShoppingService:
         if quantity <= 0:
             raise ShoppingActionError("Quantity must be greater than zero.")
 
-        self._require_user(user_id)
+        user = self._require_user(user_id)
+
+        if user.active_cart_id:
+            cart_id = user.active_cart_id
         product = self._require_product(product_id)
         current_cart_items = self.get_cart_items(
             user_id=user_id,
@@ -286,7 +303,10 @@ class ShoppingService:
         cart_id: str | None = None,
         session_id: str | None = None,
     ) -> CartEvent:
-        self._require_user(user_id)
+        user = self._require_user(user_id)
+
+        if user.active_cart_id:
+            cart_id = user.active_cart_id
         self._require_product(product_id)
         current_cart_items = self.get_cart_items(
             user_id=user_id,
@@ -357,3 +377,4 @@ class ShoppingService:
 
         normalized_value = str(value).strip()
         return normalized_value or None
+    

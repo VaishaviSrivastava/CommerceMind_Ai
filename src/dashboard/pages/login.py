@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import sys
-
+from dashboard.components.shopping_actions import CART_SESSION_KEY
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 SRC_ROOT = PROJECT_ROOT / "src"
@@ -108,6 +108,10 @@ def render_login_form() -> None:
                 )
             st.session_state[AUTH_SESSION_KEY] = result.session
             st.session_state[AUTH_USER_KEY] = result.user
+            active_cart = result.user.get("active_cart_id")
+
+            if active_cart:
+                st.session_state[CART_SESSION_KEY] = active_cart
             st.session_state[FLASH_KEY] = result.message
             st.switch_page("pages/products.py")
         except (ValidationError, AuthenticationError, DependencyError) as exc:
