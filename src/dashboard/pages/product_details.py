@@ -21,7 +21,7 @@ from dashboard.components.shopping_actions import (
     submit_product_review,
 )
 
-
+RECOMMENDATION_URL = "http://127.0.0.1:8000/recommendations"
 API_URL = "http://127.0.0.1:8000/products"
 VIEW_URL = "http://127.0.0.1:8000/products/view"
 
@@ -331,35 +331,71 @@ else:
 st.markdown("---")
 
 
-st.header("Related Products")
+st.markdown("---")
+
+st.header("🤖 AI Similar Products")
 
 try:
-    related_response = requests.get(f"{API_URL}/{product_id}/related", timeout=10)
+    recommendation_response = requests.get(
+        f"{RECOMMENDATION_URL}/similar/{product_id}",
+        timeout=10,
+    )
+
 except requests.RequestException as exc:
-    st.error(f"Could not load related products.\n\n{exc}")
+    st.error(f"Could not load AI recommendations.\n\n{exc}")
     st.stop()
 
-if related_response.status_code == 200:
-    related_products = related_response.json()
-    related_columns = st.columns(4)
+if recommendation_response.status_code == 200:
 
-    for index, item in enumerate(related_products):
-        with related_columns[index % 4]:
-            with st.container(border=True):
-                images = item.get("image_urls") or []
-                if images:
-                    st.image(
-                        images[0],
-                        use_container_width=True,
+    recommendations = recommendation_response.json()
+
+    if not recommendations:
+        st.info("No similar products found.")
+
+    else:
+
+        columns = st.columns(4)
+
+        for index, item in enumerate(recommendations):
+
+            with columns[index % 4]:
+
+                with st.container(border=True):
+
+                    images = item.get("image_urls") or []
+
+                    if images:
+                        st.image(
+                            images[0],
+                            use_container_width=True,
+                        )
+
+                    st.markdown(
+                        f"### {item['product_name']}"
                     )
 
-                st.write(item["product_name"])
-                st.write(f"Rating: {item['rating']}")
-                st.write(f"Rs. {item['price']:,.2f}")
+                    st.caption(item.get("brand") or "")
 
-                if st.button(
-                    "View",
-                    key=f"related_{item['product_id']}",
-                ):
-                    st.session_state["selected_product"] = item["product_id"]
-                    st.rerun()
+                    st.write(
+                        f"⭐ {item['rating']}"
+                    )
+
+                    st.write(
+                        f"₹ {float(item['price']):,.2f}"
+                    )
+
+                    st.caption(
+                        f"AI Similarity : {item['score']:.2f}"
+                    )
+
+                    if st.button(
+                        "View Product",
+                        key=f"ai_{item['product_id']}",
+                        use_container_width=True,
+                    ):
+                        st.session_state["selected_product"] = item["product_id"]
+                        st.rerun()
+
+else:
+
+    st.warning("Could not load AI recommendations.")

@@ -38,10 +38,7 @@ def main() -> None:
         st.markdown('<div class="home-card">', unsafe_allow_html=True)
         st.markdown('<div class="brand-pill">CommerceMind AI</div>', unsafe_allow_html=True)
         st.markdown("<h1 class='hero-title'>Customer intelligence starts here</h1>", unsafe_allow_html=True)
-        st.markdown(
-            "<p class='hero-copy'>Launch the authentication flow, access recommendation workflows, and keep your storefront intelligence stack moving from one place.</p>",
-            unsafe_allow_html=True,
-        )
+       
 
         if flash_message:
             st.success(flash_message)
